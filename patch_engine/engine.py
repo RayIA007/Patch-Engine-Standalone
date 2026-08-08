@@ -486,7 +486,7 @@ class PatchEngine:
     def _build_patch_result(
         self,
         *,
-        patch_plan: PatchPlan,
+        patch_plan: object,
         status: PatchStatus,
         operation_results: list[OperationResult],
         file_states: Iterable[_FileState],
@@ -545,9 +545,12 @@ class PatchEngine:
             rolled_back_files=rolled_back_files,
         )
 
+        patch_id = patch_plan.patch_id if isinstance(patch_plan, PatchPlan) else ""
+        patch_version = patch_plan.version if isinstance(patch_plan, PatchPlan) else ""
+
         return PatchResult(
-            patch_id=patch_plan.patch_id,
-            patch_version=patch_plan.version,
+            patch_id=patch_id,
+            patch_version=patch_version,
             status=status,
             operation_results=operation_results,
             file_changes=file_changes,
