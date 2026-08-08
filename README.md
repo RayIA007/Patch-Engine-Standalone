@@ -1,0 +1,130 @@
+# Patch Engine
+
+Patch Engine is a small Python component for applying explicit, structured file modifications through `PatchPlan` objects. It was extracted as a standalone copy from the Patch Engine implementation that existed inside UAAF, without removing or changing the UAAF copy.
+
+**Implementation version:** `0.1.0-alpha`
+
+## What it does
+
+Patch Engine receives an ordered `PatchPlan`, loads the target files, optionally creates `.bak` backups, applies registered in-memory operations, optionally validates changed Python files with `ast.parse` and `py_compile`, writes changed files, and returns a structured `PatchResult`.
+
+The supported operations are:
+
+- `REPLACE_TEXT` — replace one exact text fragment.
+- `INSERT_BEFORE` — insert content before one exact anchor.
+- `INSERT_AFTER` — insert content after one exact anchor.
+- `REPLACE_METHOD_BODY` — replace one Python function or method body using AST source positions.
+- `ENSURE_IMPORT` — add one exact Python import if it is not already present.
+- `WRITE_FILE` — create a file or replace its complete content when overwrite is explicitly allowed.
+
+## What it does not do
+
+Patch Engine does not decide what should be changed. It does not perform audits, semantic refactoring, AI interpretation, dependency management, database migrations, or package installation. The caller must define the exact `PatchPlan`.
+
+## Requirements
+
+- Python 3.14.x is the validated baseline inherited from the source project.
+- Runtime dependencies: Python standard library only.
+- Run commands from the project root.
+
+## Quick start
+
+```python
+from pathlib import Path
+
+from patch_engine import (
+    PatchEngine,
+    PatchOperation,
+    PatchOperationType,
+    PatchPlan,
+)
+
+target = Path("example.txt")
+target.write_text("hello world\n", encoding="utf-8")
+
+plan = PatchPlan(
+    patch_id="example-001",
+    name="Replace greeting",
+    version="1.0.0",
+    description="Replace one exact fragment.",
+    operations=[
+        PatchOperation(
+            operation_id="replace-greeting",
+            operation_type=PatchOperationType.REPLACE_TEXT,
+            target_file=target,
+            parameters={
+                "old_text": "hello world",
+                "new_text": "hello Patch Engine",
+            },
+        )
+    ],
+)
+
+result = PatchEngine().execute(plan)
+print(result.status.value)
+print(target.read_text(encoding="utf-8"))
+```
+
+By default, existing target files receive a sibling backup such as `example.txt.bak`.
+
+## Safety model
+
+The default `PatchPlan` enables backups and Python validation. For changed `.py` files, Patch Engine parses the modified source with the Python AST and compiles a temporary copy before committing the file. On a Patch Engine failure it attempts rollback. Rollback of an existing file requires a backup, so disabling backups reduces recovery guarantees.
+
+Patch Engine is transaction-like but **not a filesystem-atomic transaction manager**: files are written sequentially and rollback is best-effort. Do not present it as providing OS-level atomic commits.
+
+## Validation
+
+Run the functional suite:
+
+```powershell
+python tests/patch_engine_functional_test.py
+```
+
+The inherited functional suite uses isolated temporary directories rather than real project files and covers the six operations, backup creation, idempotent import handling, Python validation, failure reporting, rollback, missing targets, overwrite protection, and invalid Patch Plans.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) — implemented architecture and execution flow.
+- [`docs/operations.md`](docs/operations.md) — operation parameters and behavior.
+- [`docs/usage.md`](docs/usage.md) — how to build and execute Patch Plans.
+- [`docs/safety-and-rollback.md`](docs/safety-and-rollback.md) — backups, validation, rollback, and limitations.
+- [`docs/examples.md`](docs/examples.md) — practical examples.
+- [`docs/development.md`](docs/development.md) — project layout, tests, and contribution constraints.
+- [`docs/provenance.md`](docs/provenance.md) — origin and standalone adaptations.
+- [`docs/separation-audit.md`](docs/separation-audit.md) — copy-only separation decisions and exclusions.
+
+## Project layout
+
+```text
+Patch-Engine-Standalone/
+├── patch_engine/
+│   ├── __init__.py
+│   ├── engine.py
+│   ├── exceptions.py
+│   ├── models.py
+│   ├── operations.py
+│   └── version.py
+├── tests/
+│   └── patch_engine_functional_test.py
+├── examples/
+│   ├── basic_text_patch.py
+│   ├── create_file_patch.py
+│   └── python_method_patch.py
+├── docs/
+│   ├── architecture.md
+│   ├── operations.md
+│   ├── usage.md
+│   ├── safety-and-rollback.md
+│   ├── examples.md
+│   ├── development.md
+│   ├── provenance.md
+│   └── separation-audit.md
+├── CHANGELOG.md
+├── README.md
+└── .gitignore
+```
+
+## Current status
+
+This standalone package is an extraction baseline, not a claim of a new stable 1.0 release. The copied implementation reports `0.1.0-alpha`. The historical architecture document in UAAF carried separate `1.0.0 / DRAFT` document metadata; that document version is not treated here as the runtime release version.
