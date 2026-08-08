@@ -15,23 +15,30 @@ The runtime is intentionally small: six modules under `patch_engine/`.
 - `version.py` owns version/name constants.
 - `__init__.py` owns the public API surface.
 
-## Functional validation
+## Automated validation
 
-Run:
+Run the unit suite:
+
+```powershell
+python -m unittest discover -s tests -p "test_*.py" -v
+```
+
+Then run the inherited functional suite:
 
 ```powershell
 python tests/patch_engine_functional_test.py
 ```
 
-The inherited suite uses `tempfile.TemporaryDirectory`, so it does not modify the repository under test.
+The suites use isolated temporary directories for filesystem scenarios, so they do not patch repository source files during normal execution.
 
 ## Validation before a release
 
 At minimum:
 
 ```powershell
+python -m unittest discover -s tests -p "test_*.py" -v
 python tests/patch_engine_functional_test.py
-python -m compileall patch_engine
+python -m compileall -q patch_engine tests examples
 ```
 
 Then run each example and confirm it exits successfully.

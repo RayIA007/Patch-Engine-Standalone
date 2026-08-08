@@ -75,13 +75,14 @@ Patch Engine is transaction-like but **not a filesystem-atomic transaction manag
 
 ## Validation
 
-Run the functional suite:
+Run the unit suite and the inherited functional suite:
 
 ```powershell
+python -m unittest discover -s tests -p "test_*.py" -v
 python tests/patch_engine_functional_test.py
 ```
 
-The inherited functional suite uses isolated temporary directories rather than real project files and covers the six operations, backup creation, idempotent import handling, Python validation, failure reporting, rollback, missing targets, overwrite protection, and invalid Patch Plans.
+The unit suite covers operation behavior, plan validation, backups, rollback, filesystem and UTF-8 failures, Python validation, result summaries, and multi-operation integration flows. The inherited functional suite uses isolated temporary directories rather than real project files and provides an additional end-to-end check of the six official operations and core safety behavior.
 
 ## Documentation
 
@@ -106,7 +107,16 @@ Patch-Engine-Standalone/
 │   ├── operations.py
 │   └── version.py
 ├── tests/
-│   └── patch_engine_functional_test.py
+│   ├── patch_engine_functional_test.py
+│   ├── test_engine_unittest.py
+│   ├── test_models_api_unittest.py
+│   ├── test_operations_unittest.py
+│   ├── test_safety_rollback_unittest.py
+│   ├── test_filesystem_errors_unittest.py
+│   ├── test_operation_edgecases_unittest.py
+│   ├── test_plan_validation_unittest.py
+│   ├── test_internal_edgepaths_unittest.py
+│   └── test_advanced_integration_unittest.py
 ├── examples/
 │   ├── basic_text_patch.py
 │   ├── create_file_patch.py

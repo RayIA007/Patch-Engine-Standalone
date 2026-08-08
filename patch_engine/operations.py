@@ -639,7 +639,7 @@ class WriteFileOperation(BasePatchOperation):
                 f"existing file '{target_file}' because overwrite is disabled."
             )
 
-        if content == new_content:
+        if target_exists and content == new_content:
             return OperationOutput(
                 content=content,
                 changed=False,

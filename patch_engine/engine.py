@@ -13,6 +13,7 @@ import ast
 import py_compile
 import shutil
 import tempfile
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -36,6 +37,7 @@ from .models import (
     FileChange,
     OperationResult,
     PatchOperation,
+    PatchOperationType,
     PatchPlan,
     PatchResult,
     PatchStatus,
@@ -78,6 +80,7 @@ class PatchEngine:
             file_states = self._load_file_states(patch_plan.operations)
 
             if patch_plan.create_backups:
+                self._validate_backup_paths(file_states.values())
                 self._create_backups(file_states.values())
 
             for operation in patch_plan.operations:
@@ -159,21 +162,49 @@ class PatchEngine:
                 "Patch Engine requires a PatchPlan instance."
             )
 
+        if not isinstance(patch_plan.patch_id, str):
+            raise PatchValidationError(
+                "Patch Plan patch_id must be a string."
+            )
         if not patch_plan.patch_id.strip():
             raise PatchValidationError(
                 "Patch Plan must define a non-empty patch_id."
             )
 
+        if not isinstance(patch_plan.name, str):
+            raise PatchValidationError(
+                f"Patch Plan '{patch_plan.patch_id}' name must be a string."
+            )
         if not patch_plan.name.strip():
             raise PatchValidationError(
                 f"Patch Plan '{patch_plan.patch_id}' must define a name."
             )
 
+        if not isinstance(patch_plan.version, str):
+            raise PatchValidationError(
+                f"Patch Plan '{patch_plan.patch_id}' version must be a string."
+            )
         if not patch_plan.version.strip():
             raise PatchValidationError(
                 f"Patch Plan '{patch_plan.patch_id}' must define a version."
             )
 
+        if not isinstance(patch_plan.create_backups, bool):
+            raise PatchValidationError(
+                f"Patch Plan '{patch_plan.patch_id}' create_backups must be boolean."
+            )
+        if not isinstance(patch_plan.validate_python, bool):
+            raise PatchValidationError(
+                f"Patch Plan '{patch_plan.patch_id}' validate_python must be boolean."
+            )
+
+        if (
+            not isinstance(patch_plan.operations, Sequence)
+            or isinstance(patch_plan.operations, (str, bytes, bytearray))
+        ):
+            raise PatchValidationError(
+                f"Patch Plan '{patch_plan.patch_id}' operations must be a sequence."
+            )
         if not patch_plan.operations:
             raise PatchValidationError(
                 f"Patch Plan '{patch_plan.patch_id}' contains no operations."
@@ -188,6 +219,10 @@ class PatchEngine:
                     "operation object."
                 )
 
+            if not isinstance(operation.operation_id, str):
+                raise PatchValidationError(
+                    "Every PatchOperation operation_id must be a string."
+                )
             if not operation.operation_id.strip():
                 raise PatchValidationError(
                     "Every PatchOperation must define a non-empty operation_id."
@@ -201,6 +236,12 @@ class PatchEngine:
 
             operation_ids.add(operation.operation_id)
 
+            if not isinstance(operation.operation_type, PatchOperationType):
+                raise PatchValidationError(
+                    f"Operation '{operation.operation_id}' operation_type must be "
+                    "a PatchOperationType."
+                )
+
             if not isinstance(operation.target_file, Path):
                 raise PatchValidationError(
                     f"Operation '{operation.operation_id}' target_file "
@@ -211,6 +252,16 @@ class PatchEngine:
                 raise PatchValidationError(
                     f"Operation '{operation.operation_id}' defines an "
                     "invalid target file."
+                )
+
+            if not isinstance(operation.parameters, Mapping):
+                raise PatchValidationError(
+                    f"Operation '{operation.operation_id}' parameters must be a mapping."
+                )
+
+            if not isinstance(operation.required, bool):
+                raise PatchValidationError(
+                    f"Operation '{operation.operation_id}' required must be boolean."
                 )
 
             get_operation_handler(operation.operation_type)
@@ -263,6 +314,10 @@ class PatchEngine:
 
             try:
                 original_content = target_file.read_text(encoding="utf-8")
+            except UnicodeDecodeError as error:
+                raise PatchReadError(
+                    f"Unable to decode target file '{target_file}' as UTF-8: {error}"
+                ) from error
             except PermissionError as error:
                 raise PatchPermissionError(
                     f"Permission denied while reading '{target_file}'."
@@ -280,6 +335,30 @@ class PatchEngine:
             )
 
         return file_states
+
+    def _validate_backup_paths(
+        self,
+        file_states: Iterable[_FileState],
+    ) -> None:
+        """Reject backup paths that collide with another Patch Plan target."""
+
+        states = list(file_states)
+        target_files = {state.target_file for state in states}
+
+        for state in states:
+            if not state.existed_before:
+                continue
+
+            backup_file = state.target_file.with_suffix(
+                state.target_file.suffix + ".bak"
+            )
+
+            if backup_file in target_files:
+                raise PatchValidationError(
+                    f"Backup path '{backup_file}' collides with another "
+                    "Patch Plan target."
+                )
+
     def _create_backups(
         self,
         file_states: Iterable[_FileState],
@@ -428,6 +507,11 @@ class PatchEngine:
                     encoding="utf-8",
                 )
 
+            except UnicodeEncodeError as error:
+                raise PatchWriteError(
+                    f"Unable to encode content for '{file_state.target_file}' "
+                    f"as UTF-8: {error}"
+                ) from error
             except PermissionError as error:
                 raise PatchPermissionError(
                     f"Permission denied while writing "
@@ -450,11 +534,13 @@ class PatchEngine:
             rollback.
         """
 
-        try:
-            for file_state in file_states:
-                if not file_state.changed:
-                    continue
+        rollback_errors: list[str] = []
 
+        for file_state in file_states:
+            if not file_state.changed:
+                continue
+
+            try:
                 if file_state.existed_before:
                     if (
                         file_state.backup_file is None
@@ -472,16 +558,19 @@ class PatchEngine:
 
                     file_state.restored = True
 
-                else:
-                    if file_state.target_file.exists():
-                        file_state.target_file.unlink()
+                elif file_state.target_file.exists():
+                    file_state.target_file.unlink()
+                    file_state.restored = True
 
-                        file_state.restored = True
+            except Exception as error:
+                rollback_errors.append(
+                    f"{file_state.target_file}: {error}"
+                )
 
-            return None
+        if rollback_errors:
+            return PatchRollbackError("; ".join(rollback_errors))
 
-        except Exception as error:
-            return PatchRollbackError(str(error))
+        return None
 
     def _build_patch_result(
         self,

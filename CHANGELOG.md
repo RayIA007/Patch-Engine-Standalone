@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Validation and safety hardening
+
+- Expanded the unit suite from 63 to 135 tests while retaining the 6 inherited functional tests (141 total).
+- Added focused coverage for backups, rollback, filesystem failures, UTF-8 errors, plan validation, operation edge cases, and advanced multi-operation flows.
+- Fixed `WRITE_FILE` so a missing target can be created with empty content.
+- Classified UTF-8 decode and encode failures as structured Patch Engine file errors instead of unexpected engine failures.
+- Rejected backup paths that collide with another target in the same Patch Plan before any backup copy occurs.
+- Hardened best-effort rollback so a failure restoring one file does not prevent attempts to restore later changed files; rollback errors are aggregated.
+- Hardened Patch Plan validation for metadata types, boolean safety flags, operation sequences, operation IDs/types, parameter mappings, and the `required` flag.
+
 ## 0.1.0-alpha — Standalone extraction baseline
 
 - Copied the six Patch Engine runtime modules from UAAF commit `be28c354788a152ed76c333ac6de3e7fa2e899a1`.

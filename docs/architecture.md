@@ -48,15 +48,15 @@ On failure:
 
 ## Validation model
 
-For every plan, the engine validates the `PatchPlan` type, non-empty IDs/names/versions, non-empty operations, unique operation IDs, `Path` targets, and registered operation types.
+For every plan, the engine validates the `PatchPlan` type, string/non-empty IDs, names and versions, boolean safety switches, a concrete operation sequence, unique string operation IDs, official operation enums, `Path` targets, parameter mappings, and boolean `required` flags.
 
 For changed `.py` files when `validate_python=True`, the engine first runs `ast.parse` on the in-memory content and then compiles a temporary file with `py_compile` before writing the target.
 
 ## Backup and rollback model
 
-For existing files and `create_backups=True`, the engine creates a sibling file with the original suffix plus `.bak`, for example `module.py.bak`.
+For existing files and `create_backups=True`, the engine creates a sibling file with the original suffix plus `.bak`, for example `module.py.bak`. Before copying backups, it rejects any generated backup path that is itself another target in the same Patch Plan.
 
-Rollback is attempted when execution fails. Existing files are restored from their backups; files created by the Patch Plan are removed when rollback reaches them.
+Rollback is attempted when execution fails. Existing files are restored from their backups; files created by the Patch Plan are removed when rollback reaches them. A restore failure for one file is recorded while rollback continues attempting the remaining changed file states.
 
 This is best-effort rollback, not OS-level filesystem transactionality. In particular, disabling backups removes the engine's ability to restore an existing file from a backup if a later failure occurs.
 

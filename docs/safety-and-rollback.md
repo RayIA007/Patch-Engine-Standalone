@@ -22,7 +22,7 @@ settings.json     -> settings.json.bak
 module.py         -> module.py.bak
 ```
 
-A newly created `WRITE_FILE` target has no pre-existing content, so it does not receive an original-file backup.
+A newly created `WRITE_FILE` target has no pre-existing content, so it does not receive an original-file backup. Before backup creation starts, the engine rejects a generated `.bak` path if that path is also another target in the same Patch Plan.
 
 ## Python validation
 
@@ -37,7 +37,7 @@ This verifies Python syntax/compilability. It does **not** prove business correc
 
 When a Patch Engine failure occurs, the engine attempts rollback of changed file states. Existing files are restored from backups; newly created files are removed.
 
-Rollback is best-effort. A failed rollback is included in the final error text.
+Rollback is best-effort. If one file cannot be restored, that failure is recorded and the engine continues attempting rollback for the remaining changed file states. Any rollback failures are included in the final error text.
 
 ### Important limitation
 
