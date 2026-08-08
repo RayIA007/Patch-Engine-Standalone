@@ -1,0 +1,49 @@
+name: Patch Engine CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Patch Engine
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14.6
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14.6'
+
+      - name: Show Python version
+        run: python --version
+
+      - name: Run functional validation
+        run: python tests\patch_engine_functional_test.py
+
+      - name: Compile Python sources
+        run: python -m compileall -q patch_engine tests examples
+
+      - name: Run basic text patch example
+        run: python examples\basic_text_patch.py
+
+      - name: Run create file patch example
+        run: python examples\create_file_patch.py
+
+      - name: Run Python method patch example
+        run: python examples\python_method_patch.py
+
+      - name: Validate public identity
+        run: python -c "import patch_engine; assert patch_engine.PATCH_ENGINE_NAME == 'Patch Engine'; assert patch_engine.__version__ == '0.1.0-alpha'; print(patch_engine.PATCH_ENGINE_NAME); print(patch_engine.__version__)"
