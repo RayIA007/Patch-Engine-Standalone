@@ -49,7 +49,7 @@ Those scripts patch UAAF components such as runtime pipeline, plugin manager, au
 
 1. it identifies the component as part of the UAAF ecosystem;
 2. it carries document version `1.0.0` with status `DRAFT`;
-3. the actual runtime `version.py` reports implementation version `0.1.0-alpha`;
+3. the extracted runtime originally reported `0.1.0-alpha`, normalized during standalone packaging completion to PEP 440 version `0.1.0a0`;
 4. some architectural language such as absolute atomicity/reversibility must be qualified against the implemented backup-and-best-effort-rollback behavior.
 
 The standalone `docs/architecture.md` therefore documents the implementation that actually exists.

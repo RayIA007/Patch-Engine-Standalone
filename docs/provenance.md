@@ -44,4 +44,4 @@ No source file was removed from or modified inside UAAF as part of producing thi
 
 ## Version note
 
-The implementation's `version.py` reports `0.1.0-alpha`. The historical architecture document was labeled document version `1.0.0` with status `DRAFT`. The standalone project treats `0.1.0-alpha` as the implementation version and does not convert the historical document metadata into a runtime 1.0 release claim.
+The extracted implementation originally reported `0.1.0-alpha`. Packaging completion normalizes that same alpha stage to the PEP 440 canonical version `0.1.0a0`; this is a metadata/version-format normalization, not a claim of a stable 1.0 runtime. The historical architecture document was labeled document version `1.0.0` with status `DRAFT`, and that document version remains separate from the runtime version.

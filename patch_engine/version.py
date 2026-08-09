@@ -21,12 +21,10 @@ VERSION_INFO = (
     VERSION_STAGE,
 )
 
-__version__ = (
-    f"{VERSION_MAJOR}."
-    f"{VERSION_MINOR}."
-    f"{VERSION_PATCH}-"
-    f"{VERSION_STAGE}"
-)
+# PEP 440 canonical alpha version used by Python distribution metadata.
+# This represents the same 0.1.0 alpha stage as the original
+# standalone extraction label ``0.1.0-alpha``.
+__version__ = "0.1.0a0"
 
 PATCH_ENGINE_NAME = "Patch Engine"
 

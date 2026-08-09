@@ -43,6 +43,19 @@ python -m compileall -q patch_engine tests examples
 
 Then run each example and confirm it exits successfully.
 
+## Packaging validation
+
+The repository is an installable Python distribution configured by `pyproject.toml`. Packaging changes must preserve the separation between the distribution name `patch-engine-standalone` and the import package `patch_engine`.
+
+Before treating a packaging change as complete, build both distribution formats and validate clean installation:
+
+```powershell
+python -m pip install build
+python -m build
+```
+
+GitHub CI performs the authoritative clean-environment wheel and source-distribution installation checks on Python 3.14.6. See `docs/packaging.md` for the packaging contract.
+
 ## Adding an operation
 
 A new operation would require changes to the operation enum, a concrete handler, the operation registry, tests, public exports if appropriate, and the public documentation. Do not advertise an operation until all of those pieces agree.

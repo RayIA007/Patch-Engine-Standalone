@@ -2,7 +2,7 @@
 
 Patch Engine is a small Python component for applying explicit, structured file modifications through `PatchPlan` objects. It was extracted as a standalone copy from the Patch Engine implementation that existed inside UAAF, without removing or changing the UAAF copy.
 
-**Implementation version:** `0.1.0-alpha`
+**Implementation version:** `0.1.0a0`
 
 ## What it does
 
@@ -23,8 +23,10 @@ Patch Engine does not decide what should be changed. It does not perform audits,
 
 ## Requirements
 
-- Python 3.14.x is the validated baseline inherited from the source project.
+- Python `>=3.14` is the declared and validated baseline.
 - Runtime dependencies: Python standard library only.
+- Distribution name: `patch-engine-standalone`.
+- Import package: `patch_engine`.
 - Run commands from the project root.
 
 ## Quick start
@@ -84,6 +86,8 @@ python tests/patch_engine_functional_test.py
 
 The unit suite covers operation behavior, plan validation, backups, rollback, filesystem and UTF-8 failures, Python validation, result summaries, and multi-operation integration flows. The inherited functional suite uses isolated temporary directories rather than real project files and provides an additional end-to-end check of the six official operations and core safety behavior.
 
+Packaging metadata and build behavior are also validated. CI builds a wheel and source distribution, installs each into a separate clean virtual environment, and imports Patch Engine from outside the repository directory. See [`docs/packaging.md`](docs/packaging.md).
+
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — implemented architecture and execution flow.
@@ -92,6 +96,7 @@ The unit suite covers operation behavior, plan validation, backups, rollback, fi
 - [`docs/safety-and-rollback.md`](docs/safety-and-rollback.md) — backups, validation, rollback, and limitations.
 - [`docs/examples.md`](docs/examples.md) — practical examples.
 - [`docs/development.md`](docs/development.md) — project layout, tests, and contribution constraints.
+- [`docs/packaging.md`](docs/packaging.md) — build metadata, wheel/sdist creation, clean-install validation, and publication status.
 - [`docs/provenance.md`](docs/provenance.md) — origin and standalone adaptations.
 - [`docs/separation-audit.md`](docs/separation-audit.md) — copy-only separation decisions and exclusions.
 
@@ -116,7 +121,8 @@ Patch-Engine-Standalone/
 │   ├── test_operation_edgecases_unittest.py
 │   ├── test_plan_validation_unittest.py
 │   ├── test_internal_edgepaths_unittest.py
-│   └── test_advanced_integration_unittest.py
+│   ├── test_advanced_integration_unittest.py
+│   └── test_packaging_unittest.py
 ├── examples/
 │   ├── basic_text_patch.py
 │   ├── create_file_patch.py
@@ -128,8 +134,11 @@ Patch-Engine-Standalone/
 │   ├── safety-and-rollback.md
 │   ├── examples.md
 │   ├── development.md
+│   ├── packaging.md
 │   ├── provenance.md
 │   └── separation-audit.md
+├── pyproject.toml
+├── MANIFEST.in
 ├── CHANGELOG.md
 ├── README.md
 └── .gitignore
@@ -137,4 +146,4 @@ Patch-Engine-Standalone/
 
 ## Current status
 
-This standalone package is an extraction baseline, not a claim of a new stable 1.0 release. The copied implementation reports `0.1.0-alpha`. The historical architecture document in UAAF carried separate `1.0.0 / DRAFT` document metadata; that document version is not treated here as the runtime release version.
+The standalone project is now packaging-ready as an installable Python distribution while remaining an alpha release. The runtime and distribution version is `0.1.0a0`, the PEP 440 canonical form of the earlier extraction label `0.1.0-alpha`. GitHub CI is configured to validate the runtime, full test baseline, wheel build, source distribution build, and clean installation. The project is not published to PyPI, and no software license has been selected or claimed.

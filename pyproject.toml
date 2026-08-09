@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patch-engine-standalone"
+dynamic = ["version"]
+description = "Standalone Python engine for safe, structured, validated, and reversible file patch operations with backup and rollback support."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
+keywords = ["patching", "filesystem", "rollback", "automation", "python"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.urls]
+Repository = "https://github.com/RayIA007/Patch-Engine-Standalone"
+Issues = "https://github.com/RayIA007/Patch-Engine-Standalone/issues"
+
+[tool.setuptools]
+packages = ["patch_engine"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "patch_engine.version.__version__"}

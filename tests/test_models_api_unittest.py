@@ -20,7 +20,7 @@ from patch_engine import (
 class VersionAndPublicApiTests(unittest.TestCase):
     def test_public_identity(self) -> None:
         self.assertEqual(patch_engine.PATCH_ENGINE_NAME, "Patch Engine")
-        self.assertEqual(patch_engine.__version__, "0.1.0-alpha")
+        self.assertEqual(patch_engine.__version__, "0.1.0a0")
         self.assertEqual(patch_engine.VERSION_INFO, (0, 1, 0, "alpha"))
 
     def test_all_exports_are_available(self) -> None:
